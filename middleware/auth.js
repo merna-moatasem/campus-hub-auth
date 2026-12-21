@@ -1,46 +1,40 @@
+const jwt = require("jsonwebtoken");
+
 function authenticate(req, res, next) {
-    const authHeader = req.headers.authorization;
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ")
+    ? header.slice(7)
+    : null;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        return res.status(401).json({
-            message: "Unauthorized: Token is required"
-        });
-    }
+  if (!token) {
+    return res.status(401).json({
+      message: "No token provided"
+    });
+  }
 
-    const token = authHeader.split(" ")[1];
-
-    const jwt = require("jsonwebtoken");
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next();
-    } catch (error) {
-        return res.status(401).json({
-            message: "Invalid or expired token"
-        });
-    }
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (err) {
+    return res.status(401).json({
+      message: "Invalid or expired token"
+    });
+  }
 }
 
 function authorize(...allowedRoles) {
-    return (req, res, next) => {
-        if (!req.user) {
-            return res.status(401).json({
-                message: "Please authenticate first"
-            });
-        }
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        message: "Access denied"
+      });
+    }
 
-        if (!allowedRoles.includes(req.user.role)) {
-            return res.status(403).json({
-                message: "Forbidden: Access denied"
-            });
-        }
-
-        next();
-    };
+    next();
+  };
 }
 
 module.exports = {
-    authenticate,
-    authorize
+  authenticate,
+  authorize
 };
