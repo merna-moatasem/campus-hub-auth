@@ -16,15 +16,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.LaunchedEffect
+import com.example.campushub.ui.theme.CampusHubTheme
+import com.example.campushub.data.model.Course
+import com.example.campushub.viewmodel.CourseViewModel
+import com.example.campushub.viewmodel.MaterialViewModel
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
-import com.example.campushub.ui.theme.CampusHubTheme
 
-data class Course(
-    val name: String,
-    val code: String,
-    val instructor: String
-)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,17 +39,17 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun CoursesScreen() {
+fun CoursesScreen(
+    viewModel: CourseViewModel = viewModel()
+) {
+    val courses = viewModel.courses.value
+    val isLoading = viewModel.isLoading.value
+    val error = viewModel.error.value
 
-    val courses = listOf(
-        Course("Android Development", "CS401", "Dr. Ahmed"),
-        Course("Software Engineering", "CS304", "Dr. Mohamed"),
-        Course("Artificial Intelligence", "CS302", "Dr. Ali"),
-        Course("Mobile Application", "CS303", "Dr. Sara")
-    )
     var selectedCourse by remember {
         mutableStateOf<Course?>(null)
     }
+
     var searchText by remember {
         mutableStateOf("")
     }
@@ -57,12 +58,11 @@ fun CoursesScreen() {
         it.name.contains(searchText, ignoreCase = true) ||
                 it.code.contains(searchText, ignoreCase = true)
     }
+
     if (selectedCourse != null) {
         CourseDetailsScreen(
             course = selectedCourse!!,
-            onBack = {
-                selectedCourse = null
-            }
+            onBack = { selectedCourse = null }
         )
         return
     }
@@ -96,60 +96,59 @@ fun CoursesScreen() {
 
             OutlinedTextField(
                 value = searchText,
-                onValueChange = {
-                    searchText = it
-                },
-                label = {
-                    Text("Search Courses")
-                },
+                onValueChange = { searchText = it },
+                label = { Text("Search Courses") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            if (isLoading) {
+                CircularProgressIndicator()
 
-                items(filteredCourses) { course ->
+            } else if (error != null) {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error
+                )
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+            } else if (courses.isEmpty()) {
+                Text("No courses available")
 
-                        Column(
-                            modifier = Modifier.padding(16.dp)
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filteredCourses) { course ->
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-
-                            Text(
-                                text = course.name,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-
-                            Spacer(
-                                modifier = Modifier.height(8.dp)
-                            )
-
-                            Text(
-                                text = "Course Code: ${course.code}"
-                            )
-
-                            Text(
-                                text = "Instructor: ${course.instructor}"
-                            )
-
-                            Spacer(
-                                modifier = Modifier.height(8.dp)
-                            )
-
-                            Button(
-                                onClick = {
-                                    selectedCourse = course
-                                }
+                            Column(
+                                modifier = Modifier.padding(16.dp)
                             ) {
-                                Text("View Course")
+
+                                Text(
+                                    text = course.name,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text("Course Code: ${course.code}")
+                                Text("Instructor: ${course.instructor}")
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Button(
+                                    onClick = {
+                                        selectedCourse = course
+                                    }
+                                ) {
+                                    Text("View Course")
+                                }
                             }
                         }
                     }
@@ -158,52 +157,21 @@ fun CoursesScreen() {
         }
     }
 }
+
 @Composable
 fun CourseDetailsScreen(
     course: Course,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    viewModel: MaterialViewModel = viewModel()
 ) {
     val context = LocalContext.current
 
-    val pdfFileName = when (course.code) {
-        "CS401" -> "Android_Development_Intro.pdf"
-        "CS304" -> "Software_Engineering_Intro.pdf"
-        "CS302" -> "Artificial_Intelligence_Intro.pdf"
-        "CS303" -> "Mobile_Application_Development_Intro.pdf"
-        else -> ""
+    LaunchedEffect(course.id) {
+        viewModel.loadMaterials(course.id)
     }
-    val materials = when (course.code) {
 
-        "CS401" -> listOf(
-            "Lecture 1 - Introduction to Android",
-            "Lecture 2 - Kotlin Basics",
-            "Lecture 3 - Jetpack Compose",
-            "Assignment 1"
-        )
+    val materials = viewModel.materials.value
 
-        "CS304" -> listOf(
-            "Lecture 1 - Introduction to Software Engineering",
-            "Lecture 2 - Software Processes",
-            "Lecture 3 - Agile Development",
-            "Assignment 1"
-        )
-
-        "CS302" -> listOf(
-            "Lecture 1 - Introduction to AI",
-            "Lecture 2 - Search Algorithms",
-            "Lecture 3 - Knowledge Representation",
-            "Assignment 1"
-        )
-
-        "CS303" -> listOf(
-            "Lecture 1 - Mobile Applications",
-            "Lecture 2 - User Interface Design",
-            "Lecture 3 - Application Development",
-            "Assignment 1"
-        )
-
-        else -> emptyList()
-    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -253,7 +221,6 @@ fun CourseDetailsScreen(
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
             ) {
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -262,13 +229,13 @@ fun CourseDetailsScreen(
                 ) {
 
                     Text(
-                        text = material,
+                        text = material.title,
                         modifier = Modifier.weight(1f)
                     )
 
                     Button(
                         onClick = {
-                            openPdf(context, pdfFileName)
+                            openPdf(context, material.fileName)
                         }
                     ) {
                         Text("Open")
@@ -278,31 +245,35 @@ fun CourseDetailsScreen(
         }
     }
 }
+
+
 fun openPdf(context: Context, fileName: String) {
+    val repository = com.example.campushub.data.repository.MaterialRepository()
 
-    val pdfDirectory = File(context.cacheDir, "pdfs")
-    pdfDirectory.mkdirs()
+    kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.Dispatchers.IO
+    ).launch {
+        try {
+            val pdfFile = repository.downloadPdf(context, fileName)
 
-    val pdfFile = File(pdfDirectory, fileName)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    pdfFile
+                )
 
-    context.assets.open(fileName).use { input ->
-        FileOutputStream(pdfFile).use { output ->
-            input.copyTo(output)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/pdf")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+
+                context.startActivity(
+                    Intent.createChooser(intent, "Open PDF")
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
-
-    val uri = FileProvider.getUriForFile(
-        context,
-        "${context.packageName}.fileprovider",
-        pdfFile
-    )
-
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "application/pdf")
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-
-    context.startActivity(
-        Intent.createChooser(intent, "Open PDF")
-    )
 }
