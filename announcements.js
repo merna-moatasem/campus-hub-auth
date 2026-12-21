@@ -3,6 +3,11 @@ const router = express.Router();
 const db = require("./db");
 const { authenticate } = require("./auth");
 
+// CHECK PERMISSIONS
+function canManageAnnouncements(role) {
+    return ["Instructor", "Admin"].includes(role);
+}
+
 // GET ALL ANNOUNCEMENTS
 router.get("/", async (req, res) => {
     try {
@@ -42,9 +47,9 @@ router.get("/", async (req, res) => {
 // CREATE ANNOUNCEMENT
 router.post("/", authenticate, async (req, res) => {
     try {
-        if (req.user.role !== "Instructor") {
+        if (!canManageAnnouncements(req.user.role)) {
             return res.status(403).json({
-                message: "Only instructors can create announcements"
+                message: "Only Admins and Instructors can create announcements"
             });
         }
 
@@ -84,9 +89,9 @@ router.post("/", authenticate, async (req, res) => {
 // UPDATE ANNOUNCEMENT
 router.put("/:id", authenticate, async (req, res) => {
     try {
-        if (req.user.role !== "Instructor") {
+        if (!canManageAnnouncements(req.user.role)) {
             return res.status(403).json({
-                message: "Only instructors can update announcements"
+                message: "Only Admins and Instructors can update announcements"
             });
         }
 
@@ -131,9 +136,9 @@ router.put("/:id", authenticate, async (req, res) => {
 // DELETE ANNOUNCEMENT
 router.delete("/:id", authenticate, async (req, res) => {
     try {
-        if (req.user.role !== "Instructor") {
+        if (!canManageAnnouncements(req.user.role)) {
             return res.status(403).json({
-                message: "Only instructors can delete announcements"
+                message: "Only Admins and Instructors can delete announcements"
             });
         }
 
