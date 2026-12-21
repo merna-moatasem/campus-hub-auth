@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Campus Hub - Login</title>
+</head>
+<body>
+    <h1>Campus Hub</h1>
+    <h2>Login</h2>
+
+    <form id="loginForm">
+        <label>Email:</label>
+        <input type="email" name="email" required>
+        <br><br>
+
+        <label>Password:</label>
+        <input type="password" name="password" required>
+        <br><br>
+
+        <button type="submit">Login</button>
+    </form>
+
+    <p id="message"></p>
+
+    <script>
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target));
+            const res = await fetch("/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            if (result.token) {
+                localStorage.setItem("token", result.token);
+                document.getElementById("message").textContent =
+                    "Welcome " + result.user.full_name + " (" + result.user.role + ")";
+            } else {
+                document.getElementById("message").textContent = result.message;
+            }
+        });
+    </script>
+</body>
+</html>
