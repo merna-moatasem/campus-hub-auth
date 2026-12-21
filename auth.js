@@ -5,7 +5,7 @@ const db = require("./db");
 
 const router = express.Router();
 
-// Register
+// REGISTER
 router.post("/register", async (req, res) => {
     try {
         const { name, email, password, role } = req.body;
@@ -22,14 +22,20 @@ router.post("/register", async (req, res) => {
             });
         }
 
-        if (!["student", "doctor"].includes(role)) {
+        let roleName;
+
+        if (role === "student" || role === "Student") {
+            roleName = "Student";
+        } else if (role === "doctor" || role === "Instructor") {
+            roleName = "Instructor";
+        } else {
             return res.status(400).json({
-                message: "Role must be student or doctor"
+                message: "Role must be Student or Instructor"
             });
         }
 
         const [existingUsers] = await db.query(
-            "SELECT id FROM users WHERE email = ?",
+            "SELECT user_id FROM users WHERE email = ?",
             [email.trim()]
         );
 
@@ -39,11 +45,27 @@ router.post("/register", async (req, res) => {
             });
         }
 
+        const [roles] = await db.query(
+            "SELECT role_id FROM roles WHERE role_name = ?",
+            [roleName]
+        );
+
+        if (roles.length === 0) {
+            return res.status(500).json({
+                message: "Role not found in database"
+            });
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
         await db.query(
-            "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
-            [name.trim(), email.trim(), hashedPassword, role]
+            "INSERT INTO users (full_name, email, password, role_id) VALUES (?, ?, ?, ?)",
+            [
+                name.trim(),
+                email.trim(),
+                hashedPassword,
+                roles[0].role_id
+            ]
         );
 
         res.status(201).json({
@@ -65,7 +87,7 @@ router.post("/register", async (req, res) => {
     }
 });
 
-// Login
+// LOGIN
 router.post("/login", async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -77,7 +99,15 @@ router.post("/login", async (req, res) => {
         }
 
         const [rows] = await db.query(
-            "SELECT id, name, email, password, role FROM users WHERE email = ?",
+            `SELECT
+                u.user_id,
+                u.full_name,
+                u.email,
+                u.password,
+                r.role_name
+             FROM users u
+             JOIN roles r ON u.role_id = r.role_id
+             WHERE u.email = ?`,
             [email.trim()]
         );
 
@@ -89,7 +119,10 @@ router.post("/login", async (req, res) => {
 
         const user = rows[0];
 
-        const match = await bcrypt.compare(password, user.password);
+        const match = await bcrypt.compare(
+            password,
+            user.password
+        );
 
         if (!match) {
             return res.status(401).json({
@@ -97,20 +130,29 @@ router.post("/login", async (req, res) => {
             });
         }
 
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is missing from .env");
+        }
+
         const token = jwt.sign(
-            { id: user.id, role: user.role },
+            {
+                id: user.user_id,
+                role: user.role_name
+            },
             process.env.JWT_SECRET,
-            { expiresIn: "7d" }
+            {
+                expiresIn: "7d"
+            }
         );
 
         res.json({
             message: "Login successful",
             token,
             user: {
-                id: user.id,
-                name: user.name,
+                id: user.user_id,
+                full_name: user.full_name,
                 email: user.email,
-                role: user.role
+                role: user.role_name
             }
         });
 
@@ -123,7 +165,7 @@ router.post("/login", async (req, res) => {
     }
 });
 
-// Verify token
+// AUTHENTICATE
 function authenticate(req, res, next) {
     const header = req.headers.authorization || "";
 
@@ -136,7 +178,11 @@ function authenticate(req, res, next) {
     const token = header.slice(7);
 
     try {
-        req.user = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
         next();
 
     } catch (err) {
