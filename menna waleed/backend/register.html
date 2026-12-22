@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Campus Hub - Register</title>
+</head>
+<body>
+    <h1>Welcome to Campus Hub</h1>
+    <h2>Create Your Account</h2>
+
+    <form id="registerForm">
+        <label>Full Name:</label>
+        <input type="text" name="full_name" placeholder="Enter your name" required>
+        <br><br>
+
+        <label>Email:</label>
+        <input type="email" name="email" placeholder="Enter your email" required>
+        <br><br>
+
+        <label>Password:</label>
+        <input type="password" name="password" placeholder="Enter password" minlength="6" required>
+        <br><br>
+
+        <label>I am a:</label>
+        <select name="role">
+            <option value="Student">Student</option>
+            <option value="Instructor">Instructor</option>
+        </select>
+        <br><br>
+
+        <button type="submit">Register</button>
+    </form>
+
+    <p id="message"></p>
+
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(e.target));
+            const res = await fetch("/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+            const result = await res.json();
+            document.getElementById("message").textContent = result.message;
+        });
+    </script>
+</body>
+</html>
+
