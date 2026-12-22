@@ -26,7 +26,16 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             CampusHubTheme {
-                Scaffold(
+                var showSplash by remember { mutableStateOf(true) }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(1500)
+                    showSplash = false
+                }
+                if (showSplash) {
+                    Surface(modifier = Modifier.fillMaxSize()) {
+                        com.example.campushub.auth.SplashScreen()
+                    }
+                } else Scaffold(
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
                     Greeting(
@@ -76,7 +85,10 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
         androidx.compose.foundation.layout.Box(modifier = modifier) {
             com.example.campushub.grades.GradesScreen(
                 onBack = { showGrades = false },
-                token = viewModel.userToken.value.orEmpty()
+                token = viewModel.userToken.value.orEmpty(),
+                viewModel = androidx.lifecycle.viewmodel.compose.viewModel<com.example.campushub.grades.GradesViewModel>(
+                    key = viewModel.userToken.value
+                )
             )
         }
         return
@@ -88,6 +100,31 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
             TextButton(onClick = { showAdmin = false }) { Text("Back to Announcements") }
             com.example.campushub.navigation.AppNavigation(viewModel.userToken.value.orEmpty())
         }
+        return
+    }
+
+    var showRegister by remember { mutableStateOf(false) }
+    var showProfile by remember { mutableStateOf(false) }
+
+    if (showRegister) {
+        com.example.campushub.auth.RegisterRoute(
+            onDone = { showRegister = false },
+            modifier = modifier
+        )
+        return
+    }
+
+    if (showProfile) {
+        com.example.campushub.auth.ProfileRoute(
+            token = viewModel.userToken.value.orEmpty(),
+            onBack = { showProfile = false },
+            onLogout = {
+                showProfile = false
+                viewModel.logout()
+            },
+            onNameChanged = { viewModel.updateName(it) },
+            modifier = modifier
+        )
         return
     }
 
@@ -157,6 +194,10 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
                 Text("Login")
             }
 
+            TextButton(onClick = { showRegister = true }) {
+                Text("Create New Account")
+            }
+
             if (viewModel.loginMessage.value != null) {
                 Text(viewModel.loginMessage.value!!)
             }
@@ -171,6 +212,11 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
             Text("Welcome ${viewModel.userName.value ?: ""}")
 
             Text("Role: ${viewModel.userRole.value ?: ""}")
+
+            androidx.compose.foundation.layout.Row {
+                TextButton(onClick = { showProfile = true }) { Text("Profile") }
+                TextButton(onClick = { viewModel.logout() }) { Text("Logout") }
+            }
 
             Button(onClick = { showCourses = true }) {
                 Text("My Courses")

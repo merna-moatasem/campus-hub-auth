@@ -63,6 +63,25 @@ class AnnouncementViewModel : ViewModel() {
 
     private val repository = AnnouncementRepository()
 
+    // LOGOUT
+
+    fun logout() {
+        isLoggedIn.value = false
+        userToken.value = null
+        userId.value = null
+        userRole.value = null
+        userName.value = null
+        loginMessage.value = null
+        publishMessage.value = null
+        editMessage.value = null
+        deleteMessage.value = null
+        readMessage.value = null
+    }
+
+    fun updateName(name: String) {
+        userName.value = name
+    }
+
     // LOGIN
 
     fun login(email: String, password: String) {
