@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -42,6 +44,53 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
     val viewModel: AnnouncementViewModel = viewModel()
 
+    var showCourses by remember { mutableStateOf(false) }
+
+    if (showCourses) {
+        androidx.activity.compose.BackHandler { showCourses = false }
+        Column(modifier = modifier) {
+            TextButton(onClick = { showCourses = false }) { Text("Back to Announcements") }
+            CoursesScreen()
+        }
+        return
+    }
+
+    var showEvents by remember { mutableStateOf(false) }
+
+    if (showEvents) {
+        com.example.campushub.events.EventsSection(
+            token = viewModel.userToken.value.orEmpty(),
+            userId = viewModel.userId.value ?: 0,
+            role = viewModel.userRole.value,
+            onExit = { showEvents = false },
+            modifier = modifier
+        )
+        return
+    }
+
+    var showGrades by remember { mutableStateOf(false) }
+    var showAdmin by remember { mutableStateOf(false) }
+
+    if (showGrades) {
+        androidx.activity.compose.BackHandler { showGrades = false }
+        androidx.compose.foundation.layout.Box(modifier = modifier) {
+            com.example.campushub.grades.GradesScreen(
+                onBack = { showGrades = false },
+                token = viewModel.userToken.value.orEmpty()
+            )
+        }
+        return
+    }
+
+    if (showAdmin) {
+        androidx.activity.compose.BackHandler { showAdmin = false }
+        Column(modifier = modifier) {
+            TextButton(onClick = { showAdmin = false }) { Text("Back to Announcements") }
+            com.example.campushub.navigation.AppNavigation(viewModel.userToken.value.orEmpty())
+        }
+        return
+    }
+
     val loginEmail = remember { mutableStateOf("") }
     val loginPassword = remember { mutableStateOf("") }
 
@@ -71,7 +120,9 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier = modifier.padding(16.dp)
+        modifier = modifier
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
 
         if (!viewModel.isLoggedIn.value) {
@@ -120,6 +171,24 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
             Text("Welcome ${viewModel.userName.value ?: ""}")
 
             Text("Role: ${viewModel.userRole.value ?: ""}")
+
+            Button(onClick = { showCourses = true }) {
+                Text("My Courses")
+            }
+
+            Button(onClick = { showEvents = true }) {
+                Text("Events & Timetable")
+            }
+
+            Button(onClick = { showGrades = true }) {
+                Text("Grades")
+            }
+
+            if (viewModel.userRole.value == "Admin") {
+                Button(onClick = { showAdmin = true }) {
+                    Text("Admin Panel")
+                }
+            }
 
             // COURSE FILTER
 
@@ -231,7 +300,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
                         // DOCTOR CONTROLS
 
-                        if (viewModel.userRole.value == "doctor") {
+                        if (viewModel.userRole.value in listOf("Instructor", "Admin")) {
 
                             Button(
                                 onClick = {
@@ -257,7 +326,7 @@ fun Greeting(name: String, modifier: Modifier = Modifier) {
 
             // CREATE BUTTON
 
-            if (viewModel.userRole.value == "doctor") {
+            if (viewModel.userRole.value in listOf("Instructor", "Admin")) {
 
                 Button(
                     onClick = {

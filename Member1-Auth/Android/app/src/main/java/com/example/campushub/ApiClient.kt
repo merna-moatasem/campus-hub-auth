@@ -5,7 +5,7 @@ import java.net.URL
 
 object ApiClient {
 
-    private const val BASE_URL = "http://127.0.0.1:3001"
+    private const val BASE_URL = "http://172.20.10.5:3001"
 
     fun sendRequest(
         path: String,

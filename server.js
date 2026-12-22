@@ -72,6 +72,13 @@ app.put("/users/me", authenticate, async (req, res) => {
 });
 
 app.use("/announcements", announcementsRouter);
+app.use("/api", require("./courses"));
+app.use("/", require("./events"));
+
+const { authorize, authenticate: checkToken } = require("./middleware/auth");
+app.use("/admin", require("./routes/adminRoutes")(db, checkToken, authorize));
+app.use("/grades", require("./routes/gradesRoutes")(db, checkToken, authorize));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const PORT = process.env.PORT || 3001;
 

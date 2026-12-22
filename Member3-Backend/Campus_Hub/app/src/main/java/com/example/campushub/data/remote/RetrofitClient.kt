@@ -8,8 +8,8 @@ import okhttp3.logging.HttpLoggingInterceptor
 
 object RetrofitClient {
 
-    private const val BASE_URL = "http://10.0.2.2:3002/"
-    private const val AUTH_BASE_URL = "http://10.0.2.2:3001/"
+    private const val BASE_URL = "http://127.0.0.1:3002/"
+    private const val AUTH_BASE_URL = "http://127.0.0.1:3001/"
 
     private val logging = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

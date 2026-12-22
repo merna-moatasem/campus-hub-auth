@@ -84,7 +84,7 @@ data class LoginResponse(
 
 data class LoginUser(
     val id: Int,
-    val name: String,
+    @com.google.gson.annotations.SerializedName("full_name") val name: String,
     val email: String,
     val role: String
 )
